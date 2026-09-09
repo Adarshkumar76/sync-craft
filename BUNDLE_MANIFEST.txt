@@ -1,0 +1,9 @@
+Sync-Craft AI-Agent Project Bundle
+
+Root directives: AGENTS.md
+Project overview: README.md (Product Showcase), README_DEV.md (Developer Overview)
+Development specifications: docs/00-09
+User workflows: user/01-02
+Environment contracts: client/.env.example, server/.env.example
+
+Includes safeguards for WebSocket scaling, batch stdin, Monaco URI caching, and canonical environment variables.
