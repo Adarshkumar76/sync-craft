@@ -1,0 +1,21 @@
+import type { Metadata } from "next";
+import "./globals.css";
+
+export const metadata: Metadata = {
+  title: "Sync-Craft | Collaborative Real-Time IDE",
+  description: "Offline-first, browser-based, real-time collaborative IDE with CRDT synchronization and container execution",
+};
+
+export default function RootLayout({
+  children,
+}: Readonly<{
+  children: React.ReactNode;
+}>) {
+  return (
+    <html lang="en" className="dark">
+      <body className="bg-[#0d1117] text-[#e6edf3] antialiased select-none">
+        {children}
+      </body>
+    </html>
+  );
+}

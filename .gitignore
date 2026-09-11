@@ -14,6 +14,8 @@ BUNDLE_MANIFEST.txt
 # Next.js build
 .next/
 out/
+*.tsbuildinfo
+client/public/monaco-editor/
 
 # Production build
 dist/

@@ -1,0 +1,21 @@
+{
+  "name": "sync-craft",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Offline-first, browser-based, real-time collaborative IDE",
+  "scripts": {
+    "dev": "concurrently -n \"SERVER,CLIENT\" -c \"blue,green\" \"npm run dev --prefix server\" \"npm run dev --prefix client\"",
+    "client:dev": "npm run dev --prefix client",
+    "client:build": "npm run build --prefix client",
+    "client:start": "npm run start --prefix client",
+    "server:dev": "npm run dev --prefix server",
+    "server:start": "npm run start --prefix server",
+    "install:all": "npm install && npm run install:server && npm run install:client",
+    "install:client": "npm install --prefix client",
+    "install:server": "npm install --prefix server",
+    "prisma:generate": "npm run prisma:generate --prefix server"
+  },
+  "devDependencies": {
+    "concurrently": "^8.2.2"
+  }
+}
