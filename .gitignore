@@ -5,11 +5,6 @@ node_modules/
 
 # Testing
 coverage/
-docs/
-user/
-AGENTS.md
-README_DEV.md
-BUNDLE_MANIFEST.txt
 
 # Next.js build
 .next/
