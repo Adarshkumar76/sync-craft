@@ -21,12 +21,13 @@ enum TemplateType {
 }
 
 model User {
-  id          String          @id @default(uuid()) @db.Uuid
-  email       String          @unique
-  username    String          @unique
-  projects    Project[]       @relation("CreatedProjects")
-  memberships ProjectMember[]
-  createdAt   DateTime        @default(now()) @map("created_at")
+  id              String          @id @default(uuid()) @db.Uuid
+  email           String          @unique
+  username        String          @unique
+  projects        Project[]       @relation("CreatedProjects")
+  memberships     ProjectMember[]
+  invitesCreated  ProjectInvite[] @relation("CreatedInvites")
+  createdAt       DateTime        @default(now()) @map("created_at")
 
   @@map("users")
 }
@@ -39,6 +40,7 @@ model Project {
   createdBy    User            @relation("CreatedProjects", fields: [createdById], references: [id], onDelete: Cascade)
   members      ProjectMember[]
   files        WorkspaceFile[]
+  invites      ProjectInvite[]
   createdAt    DateTime        @default(now()) @map("created_at")
 
   @@map("projects")
@@ -56,6 +58,23 @@ model ProjectMember {
 
   @@unique([projectId, userId])
   @@map("project_members")
+}
+
+model ProjectInvite {
+  id          String    @id @default(uuid()) @db.Uuid
+  token       String    @unique @db.VarChar(128)
+  projectId   String    @db.Uuid @map("project_id")
+  role        Role      @default(EDITOR)
+  createdById String    @db.Uuid @map("created_by")
+  expiresAt   DateTime? @map("expires_at")
+  maxUses     Int?      @map("max_uses")
+  usedCount   Int       @default(0) @map("used_count")
+  createdAt   DateTime  @default(now()) @map("created_at")
+
+  project     Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  createdBy   User      @relation("CreatedInvites", fields: [createdById], references: [id], onDelete: Cascade)
+
+  @@map("project_invites")
 }
 
 model WorkspaceFile {
