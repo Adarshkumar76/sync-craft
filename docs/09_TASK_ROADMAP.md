@@ -12,10 +12,10 @@ This roadmap is sequential. An AI coding agent must complete and verify each pha
 
 ## Phase 1: Standalone WebSocket Gateway
 
-- [ ] Task 1.1: Create `server/src/index.js` with an HTTP server and WebSocket upgrade handling.
-- [ ] Task 1.2: Create `server/src/websocket/roomManager.js` with Yjs binary synchronization and room management.
-- [ ] Task 1.3: Create awareness handling for cursors and presence without durable database writes.
-- [ ] Verification: two raw clients can exchange binary Yjs updates and awareness state.
+- [x] Task 1.1: Create `server/src/index.js` with an HTTP server and WebSocket upgrade handling.
+- [x] Task 1.2: Create `server/src/websocket/roomManager.js` with Yjs binary synchronization and room management.
+- [x] Task 1.3: Create awareness handling for cursors and presence without durable database writes.
+- [x] Verification: two raw clients can exchange binary Yjs updates and awareness state.
 
 ## Phase 2: Dynamic Client Editor Core
 

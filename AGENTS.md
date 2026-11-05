@@ -57,7 +57,6 @@ A roadmap task is done when:
 4. No architectural invariant in this file has been violated.
 5. Related documentation is updated when the implementation materially changes a documented interface.
 
-
 ## 6. Additional Non-Negotiable Build Rules
 
 1. **True Offline Monaco**: Monaco worker assets must be served from local application assets. Do not introduce a runtime dependency on a CDN for editor startup.
@@ -67,3 +66,16 @@ A roadmap task is done when:
 5. **Preview Isolation**: Live web previews must be isolated from editor/API privileges and must not expose authentication or collaboration credentials.
 6. **AI Is a Peer**: AI-generated code must enter Yjs through the AI peer identity and incremental CRDT operations. Do not replace whole documents with streamed strings.
 7. **Verification Required**: An AI coding agent must run the verification attached to each roadmap task before checking the task off.
+
+## 7. Modular/Feature-Based Architecture & Strict Testing Invariants
+
+1. **Strict Feature-Based Modular Architecture**:
+   - The entire codebase across both `client/` and `server/` must be structured modularly by feature/domain.
+   - Avoid flat, sprawling folders. Group related controllers, models, services, components, and hooks under their corresponding domain feature directory (e.g., `features/collaboration/`, `features/execution/`, `features/persistence/`, `features/editor/`, `features/terminal/`, `features/chaos/`).
+2. **Strict Test Integrity (No Assertion Weakening)**:
+   - Tests must be strict, rigorous, and exhaustive.
+   - Never weaken, relax, or remove assertions simply to force a test to pass.
+   - If a test fails, you must diagnose the root cause, determine why the requirement was violated, and correct the implementation to strictly satisfy the test.
+3. **Modular Test Naming & Folder Organization**:
+   - Test files must mirror the modular feature structure (e.g., `tests/collaboration/roomManager.test.js`, `tests/collaboration/crdtSync.test.js`, `tests/collaboration/awareness.test.js`).
+   - Do not create generic, monolithic test names such as `verify-phase1.js`. Name each test file after the exact feature behavior it validates.
