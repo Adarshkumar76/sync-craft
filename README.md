@@ -1,7 +1,7 @@
 # Sync-Craft
 
 <div align="center">
-  <img src="docs/image/sync-craft-logo.png" alt="Sync-Craft Logo" width="100" height="100" />
+  <img src="docs/image/logo.svg" alt="Sync-Craft Logo" width="80" height="80" />
   <p><strong>Offline-first, browser-based collaborative development environment with deterministic CRDT conflict resolution and sandboxed multi-language execution.</strong></p>
 
   <p>

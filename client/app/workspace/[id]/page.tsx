@@ -81,10 +81,16 @@ export default function WorkspacePage({ params }: WorkspacePageProps) {
         <div className="flex items-center gap-3">
           <Link
             href="/"
-            className="flex items-center gap-1.5 text-[#888888] hover:text-[#FFFFFF] transition-colors"
+            className="flex items-center gap-2 text-[#888888] hover:text-[#FFFFFF] transition-colors"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
-            <span className="font-semibold tracking-wide">SYNC-CRAFT</span>
+            <svg viewBox="0 0 48 48" fill="none" className="w-4 h-4" xmlns="http://www.w3.org/2000/svg">
+              <rect width="48" height="48" rx="10" fill="#0A0A0A" stroke="#262626" strokeWidth="1.5"/>
+              <path d="M18 16L11 24L18 32" stroke="#FFFFFF" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/>
+              <path d="M30 16L37 24L30 32" stroke="#FFFFFF" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/>
+              <path d="M24 19L28 24L24 29L20 24Z" fill="#FFFFFF"/>
+            </svg>
+            <span className="font-semibold tracking-wide text-[#EDEDED]">SYNC-CRAFT</span>
           </Link>
           <span className="text-[#333333]">/</span>
           <div className="flex items-center gap-1.5 font-mono text-[#CCCCCC]">

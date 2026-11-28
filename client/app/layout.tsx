@@ -4,6 +4,9 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: "Sync-Craft | Collaborative Real-Time IDE",
   description: "Offline-first, browser-based, real-time collaborative IDE with CRDT synchronization and container execution",
+  icons: {
+    icon: "/logo.svg",
+  },
 };
 
 export default function RootLayout({
@@ -13,7 +16,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" className="dark">
-      <body className="bg-[#000000] text-[#EDEDED] antialiased select-none">
+      <body className="bg-[#000000] text-[#EDEDED] antialiased">
         {children}
       </body>
     </html>
