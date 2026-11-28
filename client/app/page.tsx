@@ -1,55 +1,71 @@
-import { Terminal, Code2, Sparkles, Cpu } from "lucide-react";
+import Link from "next/link";
+import { Terminal, Code2, Cpu, ArrowRight } from "lucide-react";
 
 export default function Home() {
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center p-8 bg-[#090d13] text-[#e6edf3]">
-      <div className="max-w-4xl w-full text-center space-y-8">
-        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-cyan-500/30 bg-cyan-500/10 text-cyan-400 text-xs font-mono tracking-wide mb-2">
-          <Sparkles className="w-3.5 h-3.5" />
-          <span>PHASE 0 READY: MONOREPO INITIALIZED</span>
+    <main className="flex min-h-screen flex-col items-center justify-center p-8 bg-[#000000] text-[#EDEDED]">
+      <div className="max-w-3xl w-full text-center space-y-8">
+        {/* Architecture Pill */}
+        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-sm border border-[#333333] bg-[#0A0A0A] text-[#A3A3A3] text-xs font-mono tracking-wider">
+          <span>PHASE 2 READY: MONACO CRDT CORE ACTIVE</span>
         </div>
 
-        <h1 className="text-5xl md:text-6xl font-extrabold tracking-tight bg-clip-text text-transparent bg-gradient-to-r from-cyan-400 via-indigo-300 to-purple-400">
+        {/* Headline */}
+        <h1 className="text-5xl md:text-6xl font-extrabold tracking-tight text-[#FFFFFF]">
           Sync-Craft
         </h1>
 
-        <p className="text-lg md:text-xl text-neutral-400 max-w-2xl mx-auto leading-relaxed">
+        {/* Mission Statement */}
+        <p className="text-base md:text-lg text-[#888888] max-w-xl mx-auto leading-relaxed font-sans">
           Offline-first, browser-based, real-time collaborative IDE powered by deterministic CRDTs, in-browser streaming terminal, and sandboxed multi-language execution.
         </p>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-6 text-left">
-          <div className="p-5 rounded-xl border border-neutral-800 bg-neutral-900/50 backdrop-blur">
-            <div className="w-9 h-9 rounded-lg bg-cyan-500/10 text-cyan-400 flex items-center justify-center mb-3">
-              <Code2 className="w-5 h-5" />
+        {/* Call to Action: Open Sandbox Workspace */}
+        <div className="pt-2">
+          <Link
+            href="/workspace/demo-sandbox"
+            className="inline-flex items-center gap-2 px-6 py-2.5 bg-[#FFFFFF] text-[#000000] hover:bg-[#E5E5E5] font-semibold text-sm rounded-sm transition-colors shadow-sm"
+          >
+            <span>Launch Editor Sandbox</span>
+            <ArrowRight className="w-4 h-4" />
+          </Link>
+        </div>
+
+        {/* Feature Highlights - Strict Monochrome */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3 pt-6 text-left">
+          <div className="p-4 rounded-sm border border-[#262626] bg-[#0A0A0A]">
+            <div className="w-8 h-8 rounded-sm bg-[#171717] text-[#FFFFFF] flex items-center justify-center mb-3 border border-[#333333]">
+              <Code2 className="w-4 h-4" />
             </div>
-            <h3 className="text-sm font-semibold text-neutral-200">Monaco & CRDT</h3>
-            <p className="text-xs text-neutral-400 mt-1">
-              Deterministic Yjs synchronization with client-scoped UndoManager and IndexedDB persistence.
+            <h3 className="text-xs font-semibold text-[#FFFFFF] uppercase tracking-wider font-mono">Monaco & CRDT</h3>
+            <p className="text-xs text-[#737373] mt-1.5 leading-relaxed">
+              Deterministic Yjs synchronization with client-scoped UndoManager and IndexedDB offline persistence.
             </p>
           </div>
 
-          <div className="p-5 rounded-xl border border-neutral-800 bg-neutral-900/50 backdrop-blur">
-            <div className="w-9 h-9 rounded-lg bg-indigo-500/10 text-indigo-400 flex items-center justify-center mb-3">
-              <Terminal className="w-5 h-5" />
+          <div className="p-4 rounded-sm border border-[#262626] bg-[#0A0A0A]">
+            <div className="w-8 h-8 rounded-sm bg-[#171717] text-[#FFFFFF] flex items-center justify-center mb-3 border border-[#333333]">
+              <Terminal className="w-4 h-4" />
             </div>
-            <h3 className="text-sm font-semibold text-neutral-200">Piston Sandbox</h3>
-            <p className="text-xs text-neutral-400 mt-1">
+            <h3 className="text-xs font-semibold text-[#FFFFFF] uppercase tracking-wider font-mono">Piston Sandbox</h3>
+            <p className="text-xs text-[#737373] mt-1.5 leading-relaxed">
               Multi-file execution runner connected to Xterm.js streaming terminal with batch stdin.
             </p>
           </div>
 
-          <div className="p-5 rounded-xl border border-neutral-800 bg-neutral-900/50 backdrop-blur">
-            <div className="w-9 h-9 rounded-lg bg-purple-500/10 text-purple-400 flex items-center justify-center mb-3">
-              <Cpu className="w-5 h-5" />
+          <div className="p-4 rounded-sm border border-[#262626] bg-[#0A0A0A]">
+            <div className="w-8 h-8 rounded-sm bg-[#171717] text-[#FFFFFF] flex items-center justify-center mb-3 border border-[#333333]">
+              <Cpu className="w-4 h-4" />
             </div>
-            <h3 className="text-sm font-semibold text-neutral-200">AI Peer & Replay</h3>
-            <p className="text-xs text-neutral-400 mt-1">
+            <h3 className="text-xs font-semibold text-[#FFFFFF] uppercase tracking-wider font-mono">AI Peer & Replay</h3>
+            <p className="text-xs text-[#737373] mt-1.5 leading-relaxed">
               Native CRDT peer node with incremental delta streaming, chaos simulator, and time-travel replay.
             </p>
           </div>
         </div>
 
-        <div className="pt-4 flex items-center justify-center gap-3 text-xs text-neutral-500 font-mono">
+        {/* Status Bar */}
+        <div className="pt-6 flex items-center justify-center gap-4 text-[11px] text-[#555555] font-mono">
           <span>Client: :3000</span>
           <span>•</span>
           <span>Gateway: :5000</span>

@@ -1,0 +1,85 @@
+name: Sync-Craft Continuous Integration (CI)
+
+on:
+  push:
+    branches:
+      - main
+      - master
+      - develop
+  pull_request:
+    branches:
+      - main
+      - master
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  client-checks:
+    name: Client Checks (Typecheck, Lint, Tests, Build)
+    runs-on: ubuntu-latest
+
+    defaults:
+      run:
+        working-directory: client
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: 'npm'
+          cache-dependency-path: client/package-lock.json
+
+      - name: Install Client Dependencies
+        run: npm ci || npm install
+
+      - name: Verify Local Monaco Worker Assets
+        run: node scripts/copy-monaco.mjs
+
+      - name: Type Check (tsc --noEmit)
+        run: npm run typecheck
+
+      - name: Lint (next lint)
+        run: npm run lint
+
+      - name: Run Modular Client Tests
+        run: npm test
+
+      - name: Verify Production Build
+        run: npm run build
+        env:
+          NEXT_PUBLIC_WS_URL: 'ws://localhost:5000'
+          NEXT_PUBLIC_API_URL: 'http://localhost:5000'
+
+  server-checks:
+    name: Server Checks (Prisma, Tests)
+    runs-on: ubuntu-latest
+
+    defaults:
+      run:
+        working-directory: server
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: 'npm'
+          cache-dependency-path: server/package-lock.json
+
+      - name: Install Server Dependencies
+        run: npm ci || npm install
+
+      - name: Generate Prisma Client
+        run: npm run prisma:generate
+
+      - name: Run Modular Server Collaboration Tests
+        run: npm test

@@ -19,14 +19,14 @@ This roadmap is sequential. An AI coding agent must complete and verify each pha
 
 ## Phase 2: Dynamic Client Editor Core
 
-- [ ] Task 2.1: Build `client/components/editor/EditorContainer.tsx` using dynamic import and `ssr: false`.
-- [ ] Task 2.2: Configure Monaco assets for local/offline worker loading and verify that no CDN is required.
-- [ ] Task 2.3: Build `client/components/editor/MonacoWorkspace.tsx` and bind Monaco to Yjs through `MonacoBinding`.
-- [ ] Task 2.4: Add comprehensive lifecycle cleanup for Y.Doc, IndexedDB provider, WebSocket provider, and Monaco binding.
-- [ ] Task 2.5: Add `Y.UndoManager` scoped to the local client ID.
-- [ ] Task 2.6: Add IndexedDB offline persistence and verify that edits survive reload while offline.
-- [ ] Task 2.7: Monaco URI Model Caching: reuse stable `file://` models and preserve cursor, selection, scroll, and undo state across tab switches.
-- [ ] Task 2.8: Multi-File WebSocket Connection Control: keep one background workspace connection and lazily swap active-file providers; verify opening ten files does not create ten permanent sockets.
+- [x] Task 2.1: Build `client/components/editor/EditorContainer.tsx` using dynamic import and `ssr: false`.
+- [x] Task 2.2: Configure Monaco assets for local/offline worker loading and verify that no CDN is required.
+- [x] Task 2.3: Build `client/components/editor/MonacoWorkspace.tsx` and bind Monaco to Yjs through `MonacoBinding`.
+- [x] Task 2.4: Add comprehensive lifecycle cleanup for Y.Doc, IndexedDB provider, WebSocket provider, and Monaco binding.
+- [x] Task 2.5: Add `Y.UndoManager` scoped to the local client ID.
+- [x] Task 2.6: Add IndexedDB offline persistence and verify that edits survive reload while offline.
+- [x] Task 2.7: Monaco URI Model Caching: reuse stable `file://` models and preserve cursor, selection, scroll, and undo state across tab switches.
+- [x] Task 2.8: Multi-File WebSocket Connection Control: keep one background workspace connection and lazily swap active-file providers; verify opening ten files does not create ten permanent sockets.
 
 ## Phase 3: Authentication & Workspace Access
 
