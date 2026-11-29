@@ -136,4 +136,4 @@ Keep an in-memory model/view-state registry. Dispose models only when the worksp
 
 ## 12. Environment Variable Contract
 
-Environment variable names are part of the application contract. Agents must use `client/.env.example` and `server/.env.example` and must not invent alternate names. Client URLs use `NEXT_PUBLIC_API_URL` and `NEXT_PUBLIC_WS_URL`; server configuration uses `PORT`, `DATABASE_URL`, `PISTON_URL`, `UPSTASH_REDIS_URL`, and `CORS_ORIGIN`. Never commit real secrets.
+Environment variable names are part of the application contract. Agents must use `client/.env.example` and `server/.env.example` and must not invent alternate names. Client URLs use `NEXT_PUBLIC_API_URL` and `NEXT_PUBLIC_WS_URL`; server configuration uses `PORT`, `DATABASE_URL`, `PISTON_URL`, `UPSTASH_REDIS_URL`, `CORS_ORIGIN`, and `JWT_SECRET`. Never commit real secrets.

@@ -14,8 +14,8 @@ export function Footer() {
         </div>
 
         <div className="flex items-center gap-6 text-[#A3A3A3]">
-          <Link href="/workspace/demo-sandbox" className="hover:text-[#FFFFFF] transition-colors">
-            Sandbox IDE
+          <Link href="/dashboard" className="hover:text-[#FFFFFF] transition-colors">
+            Workspaces
           </Link>
           <a
             href="https://github.com/Adarshkumar76/sync-craft"

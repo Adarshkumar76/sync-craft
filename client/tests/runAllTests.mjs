@@ -5,6 +5,7 @@
 
 import { runModelManagerTests } from './editor/modelManager.test.mjs';
 import { runConnectionControlTests } from './editor/connectionControl.test.mjs';
+import { runRedirectGuardTests } from './auth/redirectGuard.test.mjs';
 
 async function main() {
   console.log('====================================================');
@@ -14,9 +15,10 @@ async function main() {
   try {
     await runModelManagerTests();
     await runConnectionControlTests();
+    await runRedirectGuardTests();
 
     console.log('====================================================');
-    console.log('  ALL CLIENT MODULAR TESTS PASSED STRICTLY (2/2 suites)');
+    console.log('  ALL CLIENT MODULAR TESTS PASSED STRICTLY (3/3 suites)');
     console.log('====================================================');
     process.exit(0);
   } catch (err) {

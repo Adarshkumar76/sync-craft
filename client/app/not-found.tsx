@@ -21,10 +21,10 @@ export default function NotFound() {
           Return Home
         </Link>
         <Link
-          href="/workspace/demo-sandbox"
+          href="/dashboard"
           className="px-4 py-2 bg-[#0A0A0A] hover:bg-[#141414] text-[#EDEDED] text-xs font-medium rounded-sm border border-[#262626] transition-colors font-sans"
         >
-          Launch Sandbox
+          Go to Dashboard
         </Link>
       </div>
     </div>
