@@ -36,10 +36,10 @@ export function HeroSection() {
       {/* Action Button Row */}
       <div className="relative flex flex-wrap items-center justify-center gap-3 mb-10 w-full sm:w-auto">
         <Link
-          href="/workspace/demo-sandbox"
+          href="/dashboard"
           className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-[#FFFFFF] hover:bg-[#E5E5E5] text-[#000000] font-semibold text-xs rounded-sm transition-colors shadow-sm font-sans"
         >
-          <span>Launch Sandbox IDE</span>
+          <span>Open Workspace</span>
           <ArrowRight className="w-3.5 h-3.5" />
         </Link>
 

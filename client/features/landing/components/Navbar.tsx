@@ -40,7 +40,14 @@ export function Navbar() {
             </a>
 
             <Link
-              href="/workspace/demo-sandbox"
+              href="/auth"
+              className="px-3 py-1.5 bg-[#0A0A0A] hover:bg-[#141414] text-[#EDEDED] font-medium text-xs border border-[#262626] hover:border-[#404040] rounded-sm transition-colors font-sans"
+            >
+              Sign In
+            </Link>
+
+            <Link
+              href="/dashboard"
               className="flex items-center gap-1.5 px-3 py-1.5 bg-[#FFFFFF] hover:bg-[#E5E5E5] text-[#000000] font-semibold text-xs rounded-sm transition-all shadow-sm font-sans"
             >
               <span>Open IDE</span>
@@ -51,7 +58,13 @@ export function Navbar() {
           {/* Mobile Menu Button */}
           <div className="flex sm:hidden items-center gap-2">
             <Link
-              href="/workspace/demo-sandbox"
+              href="/auth"
+              className="px-2.5 py-1 bg-[#0A0A0A] text-[#EDEDED] border border-[#262626] font-medium text-xs rounded-sm"
+            >
+              Sign In
+            </Link>
+            <Link
+              href="/dashboard"
               className="px-2.5 py-1 bg-[#FFFFFF] text-[#000000] font-semibold text-xs rounded-sm"
             >
               IDE

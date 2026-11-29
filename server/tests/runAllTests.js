@@ -1,6 +1,11 @@
 import { runRoomManagerTests } from './collaboration/roomManager.test.js';
 import { runCrdtSyncTests } from './collaboration/crdtSync.test.js';
 import { runAwarenessTests } from './collaboration/awareness.test.js';
+import { runRoomAuthTests } from './collaboration/roomAuth.test.js';
+import { runPasswordAndTokenTests } from './auth/passwordAndToken.test.js';
+import { runAuthRoutesTests } from './auth/authRoutes.test.js';
+import { runAccessControlTests } from './projects/accessControl.test.js';
+import { runInvitesTests } from './projects/invites.test.js';
 
 console.log(`=======================================================`);
 console.log(`Sync-Craft Modular Test Suite Runner`);
@@ -10,7 +15,12 @@ console.log(`=======================================================\n`);
 const suites = [
   { name: 'RoomManager Suite', fn: runRoomManagerTests },
   { name: 'CRDT Sync Suite', fn: runCrdtSyncTests },
-  { name: 'Awareness Suite', fn: runAwarenessTests }
+  { name: 'Awareness Suite', fn: runAwarenessTests },
+  { name: 'Auth Password & Token Suite', fn: runPasswordAndTokenTests },
+  { name: 'Auth Routes Suite', fn: runAuthRoutesTests },
+  { name: 'Project Access Control Suite', fn: runAccessControlTests },
+  { name: 'Project Invites Suite', fn: runInvitesTests },
+  { name: 'WebSocket Room Auth Suite', fn: runRoomAuthTests },
 ];
 
 let totalPassed = 0;
@@ -39,4 +49,3 @@ if (totalFailed > 0) {
   console.log(`\x1b[32m✔ ALL MODULAR TESTS PASSED WITH STRICT INTEGRITY!\x1b[0m\n`);
   process.exit(0);
 }
-

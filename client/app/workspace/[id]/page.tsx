@@ -1,9 +1,18 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { EditorContainer } from '@/features/editor/EditorContainer';
-import { FileCode, Play, Plus, ArrowLeft, Layers } from 'lucide-react';
+import { FileTree } from '@/features/editor/FileTree';
+import { ApiError, useAuth } from '@/features/auth';
+import {
+  getProject,
+  ProjectDetail,
+  requestWsTicket,
+} from '@/features/projects';
+import { InviteModal } from '@/features/dashboard';
+import { ArrowLeft, Layers, Play, Share2, ShieldAlert } from 'lucide-react';
 
 interface WorkspacePageProps {
   params: {
@@ -11,97 +20,165 @@ interface WorkspacePageProps {
   };
 }
 
-interface WorkspaceFileTab {
-  name: string;
-  path: string;
-  language: string;
-  initialContent: string;
-}
-
-const DEFAULT_WORKSPACE_FILES: WorkspaceFileTab[] = [
-  {
-    name: 'main.py',
-    path: 'main.py',
-    language: 'python',
-    initialContent: `# Sync-Craft Collaborative Workspace
-import sys
-
-def main():
-    print(f"Executing inside Sync-Craft Python runtime")
-    print(f"Python Version: {sys.version.split()[0]}")
-
-if __name__ == "__main__":
-    main()
-`
-  },
-  {
-    name: 'utils.py',
-    path: 'utils.py',
-    language: 'python',
-    initialContent: `# Utility functions for Sync-Craft
-def format_output(message: str) -> str:
-    return f"[Sync-Craft] {message.strip()}"
-`
-  },
-  {
-    name: 'config.json',
-    path: 'config.json',
-    language: 'json',
-    initialContent: `{
-  "name": "sync-craft-project",
-  "version": "1.0.0",
-  "runtime": "python:3.10",
-  "offline_first": true,
-  "crdt": "yjs"
-}
-`
-  }
-];
-
 export default function WorkspacePage({ params }: WorkspacePageProps) {
+  const router = useRouter();
   const workspaceId = params.id;
-  const [files, setFiles] = useState<WorkspaceFileTab[]>(DEFAULT_WORKSPACE_FILES);
-  const [activeFile, setActiveFile] = useState<string>('main.py');
+  const { user, isLoading: authLoading } = useAuth();
+
+  const [project, setProject] = useState<ProjectDetail | null>(null);
+  const [wsTicket, setWsTicket] = useState<string | null>(null);
+  const [activeFilePath, setActiveFilePath] = useState<string>('');
+  const [accessError, setAccessError] = useState<{ status: number; message: string } | null>(null);
+  const [loadingWorkspace, setLoadingWorkspace] = useState(true);
+  const [inviteOpen, setInviteOpen] = useState(false);
   const [executionOutput, setExecutionOutput] = useState<string | null>(null);
 
-  const currentFile = files.find((f) => f.path === activeFile) || files[0];
+  useEffect(() => {
+    if (authLoading) return;
 
-  const handleTabClick = (filePath: string) => {
-    setActiveFile(filePath);
-  };
+    if (!user) {
+      router.replace(`/auth?next=${encodeURIComponent(`/workspace/${workspaceId}`)}`);
+      return;
+    }
+
+    let cancelled = false;
+    setLoadingWorkspace(true);
+    setAccessError(null);
+
+    Promise.all([getProject(workspaceId), requestWsTicket(workspaceId)])
+      .then(([loadedProject, ticketRes]) => {
+        if (cancelled) return;
+        setProject(loadedProject);
+        setWsTicket(ticketRes.ticket);
+        if (loadedProject.files.length > 0) {
+          setActiveFilePath((prev) =>
+            loadedProject.files.some((f) => f.path === prev)
+              ? prev
+              : loadedProject.files[0].path
+          );
+        }
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        if (err instanceof ApiError && err.status === 401) {
+          router.replace(`/auth?next=${encodeURIComponent(`/workspace/${workspaceId}`)}`);
+          return;
+        }
+        setAccessError({
+          status: err instanceof ApiError ? err.status : 500,
+          message:
+            err instanceof ApiError
+              ? err.message
+              : 'Unable to verify workspace membership',
+        });
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setLoadingWorkspace(false);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [authLoading, user, workspaceId, router]);
+
+  /* ── Loading / auth redirect ──────────────────────────────────────────── */
+  if (authLoading || (!user && !accessError) || loadingWorkspace) {
+    return (
+      <div className="flex h-screen w-screen items-center justify-center bg-[#000000] text-[#737373] font-mono text-xs">
+        Verifying workspace membership...
+      </div>
+    );
+  }
+
+  /* ── Access error ─────────────────────────────────────────────────────── */
+  if (accessError || !project || !wsTicket) {
+    return (
+      <div className="flex flex-col items-center justify-center min-h-screen bg-[#000000] text-[#EDEDED] px-4 text-center">
+        <div className="w-full max-w-md bg-[#0A0A0A] border border-[#262626] rounded-sm p-6 space-y-4">
+          <div className="flex items-center justify-center gap-2 text-[#FFFFFF]">
+            <ShieldAlert className="w-5 h-5" />
+            <h1 className="text-base font-semibold">
+              {accessError?.status === 403 ? 'Access Denied' : 'Workspace Unavailable'}
+            </h1>
+          </div>
+          <p className="text-xs font-mono text-[#888888]">
+            {accessError?.message || 'You do not have permission to access this workspace.'}
+          </p>
+          <div className="flex items-center justify-center gap-3 pt-2">
+            <Link
+              href="/dashboard"
+              className="px-4 py-2 bg-[#FFFFFF] hover:bg-[#E5E5E5] text-[#000000] text-xs font-semibold rounded-sm"
+            >
+              Return to Dashboard
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  /* ── Resolved workspace state ─────────────────────────────────────────── */
+  const files =
+    project.files.length > 0
+      ? project.files
+      : [
+          {
+            id: 'starter',
+            name: 'README.md',
+            path: 'README.md',
+            content: `# ${project.name}\n`,
+            updatedAt: project.createdAt,
+          },
+        ];
+
+  const currentFile = files.find((f) => f.path === activeFilePath) || files[0];
+  const isViewer = project.currentUserRole === 'VIEWER';
 
   const handleRunCode = () => {
-    setExecutionOutput(`[Client Sandbox] Triggering execution for ${currentFile.path}...\n(Backend execution runner ready in Phase 6)`);
+    setExecutionOutput(
+      `[Client Sandbox] Triggering execution for ${currentFile.path}...\n(Backend execution runner ready in Phase 6)`
+    );
   };
 
   return (
     <div className="flex flex-col h-screen w-screen bg-[#000000] text-[#EDEDED] font-sans overflow-hidden">
-      {/* Top Workspace Header */}
-      <header className="flex items-center justify-between h-10 px-3 bg-[#0A0A0A] border-b border-[#262626] text-xs">
-        <div className="flex items-center gap-3">
+
+      {/* ── Top Workspace Header ─────────────────────────────────────────── */}
+      <header className="flex items-center justify-between h-10 px-3 bg-[#0A0A0A] border-b border-[#1E1E1E] text-xs shrink-0 z-10">
+        <div className="flex items-center gap-3 min-w-0">
           <Link
-            href="/"
-            className="flex items-center gap-2 text-[#888888] hover:text-[#FFFFFF] transition-colors"
+            href="/dashboard"
+            className="flex items-center gap-2 text-[#888888] hover:text-[#FFFFFF] transition-colors shrink-0"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
-            <svg viewBox="0 0 48 48" fill="none" className="w-4 h-4" xmlns="http://www.w3.org/2000/svg">
-              <rect width="48" height="48" rx="10" fill="#0A0A0A" stroke="#262626" strokeWidth="1.5"/>
-              <path d="M18 16L11 24L18 32" stroke="#FFFFFF" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/>
-              <path d="M30 16L37 24L30 32" stroke="#FFFFFF" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/>
-              <path d="M24 19L28 24L24 29L20 24Z" fill="#FFFFFF"/>
-            </svg>
-            <span className="font-semibold tracking-wide text-[#EDEDED]">SYNC-CRAFT</span>
+            <span className="font-semibold tracking-wide text-[#EDEDED]">DASHBOARD</span>
           </Link>
           <span className="text-[#333333]">/</span>
-          <div className="flex items-center gap-1.5 font-mono text-[#CCCCCC]">
-            <Layers className="w-3.5 h-3.5 text-[#737373]" />
-            <span className="text-[#888888]">project:</span>
-            <span className="text-[#FFFFFF] font-medium">{workspaceId}</span>
+          <div className="flex items-center gap-1.5 font-mono text-[#CCCCCC] truncate">
+            <Layers className="w-3.5 h-3.5 text-[#737373] shrink-0" />
+            <span className="text-[#FFFFFF] font-medium truncate">{project.name}</span>
+            <span className="px-1.5 py-0.5 text-[10px] border border-[#333333] bg-[#000000] text-[#A3A3A3] rounded-sm">
+              {project.currentUserRole}
+            </span>
           </div>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2 shrink-0">
+          {project.currentUserRole === 'OWNER' && (
+            <button
+              type="button"
+              onClick={() => setInviteOpen(true)}
+              className="flex items-center gap-1.5 px-2.5 py-1 bg-[#121212] hover:bg-[#1E1E1E] text-[#EDEDED] rounded-sm text-xs font-mono border border-[#262626] transition-colors"
+            >
+              <Share2 className="w-3 h-3" />
+              <span>Share</span>
+            </button>
+          )}
+
           <button
+            type="button"
             onClick={handleRunCode}
             className="flex items-center gap-1.5 px-2.5 py-1 bg-[#1E1E1E] hover:bg-[#2A2A2A] text-[#FFFFFF] rounded-sm text-xs font-mono font-medium border border-[#333333] transition-colors"
           >
@@ -111,53 +188,85 @@ export default function WorkspacePage({ params }: WorkspacePageProps) {
         </div>
       </header>
 
-      {/* Multi-File Tab Bar (Tasks 2.7 & 2.8) */}
-      <div className="flex items-center h-8 bg-[#0D0D0D] border-b border-[#262626] px-1 text-xs font-mono overflow-x-auto select-none">
-        {files.map((file) => {
-          const isActive = file.path === activeFile;
-          return (
-            <button
-              key={file.path}
-              onClick={() => handleTabClick(file.path)}
-              className={`flex items-center gap-2 h-full px-3 border-r border-[#222222] transition-colors ${
-                isActive
-                  ? 'bg-[#000000] text-[#FFFFFF] border-t-2 border-t-[#FFFFFF]'
-                  : 'text-[#737373] hover:text-[#CCCCCC] hover:bg-[#141414]'
-              }`}
-            >
-              <FileCode className={`w-3.5 h-3.5 ${isActive ? 'text-[#FFFFFF]' : 'text-[#555555]'}`} />
-              <span>{file.name}</span>
-            </button>
-          );
-        })}
+      {/* ── Main IDE body: sidebar + editor ─────────────────────────────── */}
+      <div className="flex flex-1 min-h-0 overflow-hidden">
+
+        {/* ── Left File Explorer Sidebar ───────────────────────────────── */}
+        <aside className="w-[220px] shrink-0 flex flex-col h-full overflow-hidden">
+          <FileTree
+            projectName={project.name}
+            files={files}
+            activeFilePath={currentFile.path}
+            onSelectFile={(path) => setActiveFilePath(path)}
+          />
+        </aside>
+
+        {/* ── Editor column: tab bar + monaco + output panel ──────────── */}
+        <div className="flex flex-col flex-1 min-w-0 min-h-0 overflow-hidden">
+
+          {/* File Tab Bar */}
+          <div className="flex items-center h-8 bg-[#0D0D0D] border-b border-[#1E1E1E] text-xs font-mono overflow-x-auto shrink-0 select-none">
+            {files.map((file) => {
+              const isActive = file.path === currentFile.path;
+              const fileName = file.name || file.path.split('/').pop() || file.path;
+              return (
+                <button
+                  key={file.path}
+                  type="button"
+                  onClick={() => setActiveFilePath(file.path)}
+                  title={file.path}
+                  className={`flex items-center gap-1.5 h-full px-3 border-r border-[#1A1A1A] transition-colors whitespace-nowrap ${
+                    isActive
+                      ? 'bg-[#000000] text-[#FFFFFF] border-t-2 border-t-[#FFFFFF]'
+                      : 'text-[#555555] hover:text-[#CCCCCC] hover:bg-[#111111]'
+                  }`}
+                >
+                  <span className="truncate max-w-[120px]">{fileName}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Monaco Editor */}
+          <main className="flex-1 min-h-0 relative overflow-hidden">
+            <EditorContainer
+              workspaceId={workspaceId}
+              activeFilePath={currentFile.path}
+              initialContent={currentFile.content}
+              wsTicket={wsTicket}
+              readOnly={isViewer}
+              user={{ name: user?.username || 'Collaborator', color: '#FFFFFF' }}
+              onRunCode={handleRunCode}
+            />
+          </main>
+
+          {/* Execution Output Panel */}
+          {executionOutput && (
+            <div className="h-28 bg-[#0A0A0A] border-t border-[#1E1E1E] p-2.5 font-mono text-xs flex flex-col justify-between shrink-0">
+              <div className="flex items-center justify-between text-[11px] text-[#737373] border-b border-[#1E1E1E] pb-1">
+                <span>EXECUTION OUTPUT</span>
+                <button
+                  type="button"
+                  onClick={() => setExecutionOutput(null)}
+                  className="hover:text-[#FFFFFF] transition-colors"
+                >
+                  &times; Close
+                </button>
+              </div>
+              <pre className="text-[#A3A3A3] overflow-y-auto whitespace-pre-wrap flex-1 py-1">
+                {executionOutput}
+              </pre>
+            </div>
+          )}
+        </div>
       </div>
 
-      {/* Dynamic Monaco Editor Core (SSR disabled) */}
-      <main className="flex-1 w-full min-h-0 relative">
-        <EditorContainer
-          workspaceId={workspaceId}
-          activeFilePath={currentFile.path}
-          initialContent={currentFile.initialContent}
-          onRunCode={handleRunCode}
+      {inviteOpen && (
+        <InviteModal
+          projectId={project.id}
+          projectName={project.name}
+          onClose={() => setInviteOpen(false)}
         />
-      </main>
-
-      {/* Execution Diagnostics Panel (Ephemeral) */}
-      {executionOutput && (
-        <div className="h-28 bg-[#0A0A0A] border-t border-[#262626] p-2.5 font-mono text-xs flex flex-col justify-between">
-          <div className="flex items-center justify-between text-[11px] text-[#737373] border-b border-[#1E1E1E] pb-1">
-            <span>EXECUTION OUTPUT</span>
-            <button
-              onClick={() => setExecutionOutput(null)}
-              className="hover:text-[#FFFFFF] transition-colors"
-            >
-              &times; Close
-            </button>
-          </div>
-          <pre className="text-[#A3A3A3] overflow-y-auto whitespace-pre-wrap flex-1 py-1">
-            {executionOutput}
-          </pre>
-        </div>
       )}
     </div>
   );

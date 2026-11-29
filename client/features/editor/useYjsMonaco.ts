@@ -12,6 +12,7 @@ export interface UseYjsMonacoOptions {
   monaco: any;
   user?: UserPresence;
   wsUrl?: string;
+  wsTicket?: string;
   enabled?: boolean;
 }
 
@@ -36,6 +37,7 @@ export function useYjsMonaco({
   monaco,
   user = { name: 'Anonymous', color: '#CCCCCC' },
   wsUrl = process.env.NEXT_PUBLIC_WS_URL || 'ws://localhost:5000',
+  wsTicket,
   enabled = true
 }: UseYjsMonacoOptions): UseYjsMonacoResult {
   const [isConnected, setIsConnected] = useState(false);
@@ -65,7 +67,8 @@ export function useYjsMonaco({
       },
       (peerCount) => {
         setConnectedPeers(peerCount);
-      }
+      },
+      wsTicket
     );
 
     setActiveDoc(entry.doc);
@@ -129,7 +132,7 @@ export function useYjsMonaco({
 
       setIsConnected(false);
     };
-  }, [enabled, editor, monaco, workspaceId, filePath, wsUrl, user.name, user.color]);
+  }, [enabled, editor, monaco, workspaceId, filePath, wsUrl, wsTicket, user.name, user.color]);
 
   const forceSync = () => {
     const entry = documentRegistry.getOrCreateDocument(workspaceId, filePath);

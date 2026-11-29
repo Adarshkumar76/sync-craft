@@ -18,6 +18,8 @@ export interface MonacoWorkspaceProps {
   workspaceId: string;
   activeFilePath?: string;
   initialContent?: string;
+  wsTicket?: string;
+  readOnly?: boolean;
   user?: {
     name: string;
     color?: string;
@@ -30,7 +32,9 @@ export function MonacoWorkspace({
   workspaceId,
   activeFilePath = 'main.py',
   initialContent = '# Welcome to Sync-Craft Offline-First IDE\nprint("Hello, Sync-Craft!")\n',
-  user = { name: 'Adarsh', color: '#FFFFFF' },
+  wsTicket,
+  readOnly = false,
+  user = { name: 'Collaborator', color: '#FFFFFF' },
   onRunCode,
   className = ''
 }: MonacoWorkspaceProps) {
@@ -49,6 +53,7 @@ export function MonacoWorkspace({
     filePath: activeFilePath,
     editor,
     monaco,
+    wsTicket,
     user
   });
 
@@ -131,7 +136,7 @@ export function MonacoWorkspace({
           height="100%"
           width="100%"
           theme="sync-craft-dark"
-          options={defaultEditorOptions}
+          options={{ ...defaultEditorOptions, readOnly }}
           onMount={handleEditorDidMount}
         />
       </div>
@@ -147,6 +152,12 @@ export function MonacoWorkspace({
         </div>
 
         <div className="flex items-center gap-3">
+          {readOnly && (
+            <>
+              <span className="text-[#EDEDED] font-semibold">READ-ONLY (VIEWER)</span>
+              <span>•</span>
+            </>
+          )}
           <span>Isolated Undo: Active</span>
           <span>•</span>
           <span>CRDT: Yjs</span>

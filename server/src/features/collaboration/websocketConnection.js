@@ -13,10 +13,11 @@ import { sendBinary, roomManager } from './roomManager.js';
 /**
  * Configure and register an active WebSocket connection within a collaborative room.
  */
-export function setupConnection(conn, req, room) {
+export function setupConnection(conn, req, room, authContext = null) {
   // CRDT Wire Protocol Invariant: enforce binary arraybuffer
   conn.binaryType = 'arraybuffer';
   conn.isAlive = true;
+  conn.auth = authContext;
 
   // Track controlled client IDs for clean awareness teardown
   const controlledIds = new Set();
@@ -57,6 +58,19 @@ export function setupConnection(conn, req, room) {
 
       switch (messageType) {
         case MESSAGE_SYNC: {
+          // Enforce read-only protection for VIEWER role at the binary protocol boundary
+          if (authContext?.role === 'VIEWER') {
+            const peekDecoder = decoding.createDecoder(data);
+            decoding.readVarUint(peekDecoder); // skip MESSAGE_SYNC
+            const syncSubType = decoding.readVarUint(peekDecoder);
+            if (
+              syncSubType === syncProtocol.messageYjsSyncStep2 ||
+              syncSubType === syncProtocol.messageYjsUpdate
+            ) {
+              break;
+            }
+          }
+
           const encoder = encoding.createEncoder();
           encoding.writeVarUint(encoder, MESSAGE_SYNC);
           syncProtocol.readSyncMessage(decoder, encoder, room.doc, conn);

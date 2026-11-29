@@ -30,10 +30,10 @@ This roadmap is sequential. An AI coding agent must complete and verify each pha
 
 ## Phase 3: Authentication & Workspace Access
 
-- [ ] Task 3.1: Implement user authentication with the selected lightweight NextAuth/JWT flow and secure server-side session validation.
-- [ ] Task 3.2: Create `/dashboard` with separate `My Projects` and `Shared with Me` sections.
-- [ ] Task 3.3: Create `/invite/[token]` to validate invite tokens, claim/bind a collaborator to `project_members`, and redirect into the workspace.
-- [ ] Task 3.4: Enforce project membership checks in HTTP API routes and WebSocket room joins.
+- [x] Task 3.1: Implement user authentication with the selected lightweight NextAuth/JWT flow and secure server-side session validation.
+- [x] Task 3.2: Create `/dashboard` with separate `My Projects` and `Shared with Me` sections.
+- [x] Task 3.3: Create `/invite/[token]` to validate invite tokens, claim/bind a collaborator to `project_members`, and redirect into the workspace.
+- [x] Task 3.4: Enforce project membership checks in HTTP API routes and WebSocket room joins.
 
 ## Phase 4: PostgreSQL Two-Tier Persistence and Prisma
 

@@ -116,7 +116,8 @@ class DocumentRegistry {
     wsUrl: string,
     user: UserPresence,
     onStatusChange?: (connected: boolean) => void,
-    onPeersChange?: (peerCount: number) => void
+    onPeersChange?: (peerCount: number) => void,
+    wsTicket?: string
   ): WorkspaceDocumentEntry {
     const targetKey = this.getDocKey(workspaceId, filePath);
     const entry = this.getOrCreateDocument(workspaceId, filePath);
@@ -137,7 +138,8 @@ class DocumentRegistry {
     if (!entry.wsProvider) {
       try {
         const wsProvider = new WebsocketProvider(wsUrl, entry.roomName, entry.doc, {
-          connect: true
+          connect: true,
+          params: wsTicket ? { ticket: wsTicket } : undefined
         });
 
         // Set up awareness user state

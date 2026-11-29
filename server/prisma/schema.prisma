@@ -24,10 +24,12 @@ model User {
   id              String          @id @default(uuid()) @db.Uuid
   email           String          @unique
   username        String          @unique
+  passwordHash    String          @map("password_hash")
   projects        Project[]       @relation("CreatedProjects")
   memberships     ProjectMember[]
   invitesCreated  ProjectInvite[] @relation("CreatedInvites")
   createdAt       DateTime        @default(now()) @map("created_at")
+  updatedAt       DateTime        @default(now()) @updatedAt @map("updated_at")
 
   @@map("users")
 }
