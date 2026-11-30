@@ -4,6 +4,7 @@
   "private": true,
   "description": "Offline-first, browser-based, real-time collaborative IDE",
   "scripts": {
+    "setup": "node scripts/setup.mjs",
     "start": "node scripts/dev-all.mjs",
     "dev": "concurrently -n \"SERVER,CLIENT\" -c \"blue,green\" \"npm run dev --prefix server\" \"npm run dev --prefix client\"",
     "dev:all": "node scripts/dev-all.mjs",

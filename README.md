@@ -81,90 +81,87 @@ Contributors and developers must adhere to the following architectural boundarie
 ## Getting Started
 
 ### Prerequisites
-* **Node.js**: v18.17.0 or later
+* **Node.js**: v18.17.0 or later (v20+ recommended)
 * **npm**: v9.0.0 or later
-* **Docker**: Required for local execution sandbox
-* **PostgreSQL**: Local instance or remote connection URL
+* **Docker Desktop**: Running locally (for PostgreSQL, Redis, and Piston execution sandbox)
 
-### 1. Repository Setup
-Clone the repository and install dependencies across the monorepo:
+---
+
+### Quick Start (Automated One-Command Setup)
+
+Get the entire development environment running in **two simple commands**:
 
 ```bash
-git clone https://github.com/your-username/sync-craft.git
+# 1. Clone the repository
+git clone https://github.com/Adarshkumar76/sync-craft.git
 cd sync-craft
 
-# Install dependencies for root, client, and server workspaces
-npm run install:all
+# 2. Run automated setup
+npm run setup
+
+# 3. Start the complete application (Frontend + Backend + Sandbox)
+npm start
 ```
 
-### 2. Environment Configuration
-Create environment files from canonical templates:
+#### What `npm run setup` Does Automatically:
+1. **Environment Configuration**: Generates `server/.env` with a secure 64-character `JWT_SECRET` and `client/.env.local` if not already present.
+2. **Monorepo Dependencies**: Installs root, server, and client npm packages.
+3. **Offline Monaco Assets**: Copies Monaco Editor workers to `client/public/monaco-editor` for 100% offline-first editing (zero CDN runtime dependency).
+4. **Database & Cache Containers**: Checks and launches universal **`postgres`** and **`redis`** containers (or reuses your existing local instances if already active on ports 5432 / 6379).
+5. **Execution Sandbox & Language Runtimes**: Spins up the **`piston`** sandbox and automatically provisions core execution toolchains:
+   * **C / C++** (`gcc` 10.2.0)
+   * **Python** (3.10.0)
+   * **JavaScript** (`node` 20.11.1)
+   * **TypeScript** (5.0.3)
+   * **Java** (15.0.2)
+6. **Prisma ORM**: Generates the Prisma Client and synchronizes the PostgreSQL database schema.
 
+---
+
+### Accessing the Services
+
+Once started via `npm start`:
+* **Frontend Web IDE**: [http://localhost:3000](http://localhost:3000)
+* **Collaboration & REST API Gateway**: [http://localhost:5000](http://localhost:5000)
+* **Piston Code Execution Sandbox**: [http://localhost:2000](http://localhost:2000)
+
+---
+
+### Manual Setup (Advanced / Custom Workflows)
+
+<details>
+<summary>Click to view manual step-by-step setup commands</summary>
+
+#### 1. Install Dependencies
 ```bash
-# Client environment configuration
-cp client/.env.example client/.env.local
+npm install
+npm install --prefix server
+npm install --prefix client
+node client/scripts/copy-monaco.mjs
+npm run prisma:generate --prefix server
+```
 
-# Server environment configuration
+#### 2. Environment Files
+```bash
 cp server/.env.example server/.env
+cp client/.env.example client/.env.local
 ```
 
-Verify variables match your local environment:
-* `client/.env.local`:
-  ```ini
-  NEXT_PUBLIC_API_URL=http://localhost:5000
-  NEXT_PUBLIC_WS_URL=ws://localhost:5000
-  ```
-* `server/.env`:
-  ```ini
-  PORT=5000
-  DATABASE_URL="postgresql://postgres:postgres@localhost:5432/sync_craft?schema=public"
-  PISTON_URL="http://localhost:2000/api/v2/execute"
-  CORS_ORIGIN="http://localhost:3000"
-  ```
-
-### 3. Initialize Execution Sandbox
-Start the self-hosted Piston execution container:
-
+#### 3. Start Docker Containers
 ```bash
-docker run -d \
-  --name sync-craft-runner \
-  -p 2000:2000 \
-  --privileged \
-  --memory="256m" \
-  --cpus="0.5" \
-  --pids-limit=64 \
-  ghcr.io/engineer-man/piston
-
-# Install required language packages
-docker exec -it sync-craft-runner piston-cli install python
-docker exec -it sync-craft-runner piston-cli install node
-docker exec -it sync-craft-runner piston-cli install gcc
+npm run docker:up
 ```
 
-Verify sandbox health:
+#### 4. Run Development Servers
 ```bash
-curl http://localhost:2000/api/v2/runtimes
+npm start
 ```
 
-### 4. Database Migration
-Apply Prisma migrations to initialize the PostgreSQL schema:
-
+#### 5. Verify Setup & Test Suites
 ```bash
-cd server
-npx prisma migrate dev --name init
-cd ..
+npm run verify
 ```
-
-### 5. Start Development Servers
-Run the client and server concurrently from the root directory:
-
-```bash
-npm run dev
-```
-
-* **Client Application**: [http://localhost:3000](http://localhost:3000)
-* **Backend API & Gateway**: [http://localhost:5000](http://localhost:5000)
-* **Execution Sandbox**: [http://localhost:2000](http://localhost:2000)
+</details>
 
 ---
 
