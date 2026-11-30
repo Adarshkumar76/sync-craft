@@ -16,6 +16,8 @@ export class Room {
     this.doc = new Y.Doc();
     this.awareness = new awarenessProtocol.Awareness(this.doc);
     this.conns = new Map(); // ws -> Set<number> (controlled client IDs)
+    this.isHydrated = false;
+    this.hydrationPromise = null;
 
     // Broadcast incremental binary document updates to all connected peers in this room
     this.doc.on('update', (update, origin) => {
@@ -94,8 +96,16 @@ export function sendBinary(conn, message) {
  * Manages active collaborative rooms across the server instance.
  */
 export class RoomManager {
-  constructor() {
+  constructor({ onRoomEmpty } = {}) {
     this.rooms = new Map();
+    this.onRoomEmpty = typeof onRoomEmpty === 'function' ? onRoomEmpty : null;
+  }
+
+  /**
+   * Register a callback invoked when a room's active connection count drops to zero.
+   */
+  setOnRoomEmpty(handler) {
+    this.onRoomEmpty = typeof handler === 'function' ? handler : null;
   }
 
   /**
@@ -144,6 +154,12 @@ export class RoomManager {
         Array.from(controlledIds),
         null
       );
+    }
+
+    if (room.conns.size === 0 && this.onRoomEmpty) {
+      Promise.resolve(this.onRoomEmpty(room)).catch((err) => {
+        console.error(`[RoomManager] Error in onRoomEmpty hook for "${room.name}":`, err);
+      });
     }
   }
 

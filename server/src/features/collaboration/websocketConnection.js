@@ -13,7 +13,7 @@ import { sendBinary, roomManager } from './roomManager.js';
 /**
  * Configure and register an active WebSocket connection within a collaborative room.
  */
-export function setupConnection(conn, req, room, authContext = null) {
+export function setupConnection(conn, req, room, authContext = null, manager = roomManager) {
   // CRDT Wire Protocol Invariant: enforce binary arraybuffer
   conn.binaryType = 'arraybuffer';
   conn.isAlive = true;
@@ -131,7 +131,7 @@ export function setupConnection(conn, req, room, authContext = null) {
   // Handle connection closure
   const cleanup = () => {
     clearInterval(pingInterval);
-    roomManager.removeConnection(room, conn);
+    manager.removeConnection(room, conn);
   };
 
   conn.on('close', cleanup);

@@ -16,25 +16,40 @@ import {
   createInviteRouter,
   findProjectMembership,
 } from './features/projects/index.js';
-import { getPrismaClient } from './features/persistence/prisma.js';
+import {
+  getPrismaClient,
+  hydrateRoom,
+  SnapshotWorker,
+} from './features/persistence/index.js';
 
 function rejectUpgrade(socket, statusCode, reason) {
-  const statusText = statusCode === 401 ? 'Unauthorized' : statusCode === 403 ? 'Forbidden' : 'Bad Request';
+  const statusText =
+    statusCode === 401
+      ? 'Unauthorized'
+      : statusCode === 403
+        ? 'Forbidden'
+        : statusCode === 500
+          ? 'Internal Server Error'
+          : 'Bad Request';
   socket.write(`HTTP/1.1 ${statusCode} ${statusText}\r\nConnection: close\r\n\r\n${reason}`);
   socket.destroy();
 }
 
 /**
  * Create the configured Express + HTTP + WebSocket server instance.
- * Supports dependency injection of prisma and roomManager for isolated test suites.
+ * Supports dependency injection of prisma, roomManager, and snapshotWorker for isolated test suites.
  */
 export function createServerApp({
   prisma = getPrismaClient(),
   roomManager = defaultRoomManager,
+  snapshotWorker = null,
   corsOrigin = process.env.CORS_ORIGIN || 'http://localhost:3000',
 } = {}) {
   const app = express();
   const requireAuth = createRequireAuth(prisma);
+  const worker = snapshotWorker || new SnapshotWorker({ prisma, roomManager });
+
+  roomManager.setOnRoomEmpty((room) => worker.flushRoom(room.name));
 
   // ── Security headers (helmet) ──────────────────────────────────────────────
   // Disable contentSecurityPolicy here; Next.js client sets its own CSP via
@@ -167,8 +182,12 @@ export function createServerApp({
         return;
       }
 
+      const room = roomManager.getOrCreateRoom(roomName);
+      worker.attachRoom(room);
+      await hydrateRoom(room, prisma);
+
       wss.handleUpgrade(request, socket, head, (ws) => {
-        wss.emit('connection', ws, request, roomName, authResult.authContext);
+        wss.emit('connection', ws, request, room, authResult.authContext);
       });
     } catch (err) {
       console.error('[WebSocket Upgrade] Error during upgrade:', err);
@@ -178,10 +197,9 @@ export function createServerApp({
     }
   });
 
-  wss.on('connection', (ws, request, roomName, authContext) => {
-    const room = roomManager.getOrCreateRoom(roomName);
-    setupConnection(ws, request, room, authContext);
+  wss.on('connection', (ws, request, room, authContext) => {
+    setupConnection(ws, request, room, authContext, roomManager);
   });
 
-  return { app, server, wss, roomManager };
+  return { app, server, wss, roomManager, snapshotWorker: worker };
 }

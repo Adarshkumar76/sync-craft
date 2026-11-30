@@ -267,18 +267,101 @@ export function createInMemoryPrisma() {
     },
 
     workspaceFile: {
+      async findUnique({ where }) {
+        let found = null;
+        if (where?.projectId_path) {
+          found = state.workspaceFiles.find(
+            (f) =>
+              f.projectId === where.projectId_path.projectId &&
+              f.path === where.projectId_path.path
+          );
+        } else {
+          found = state.workspaceFiles.find((f) => matchesWhere(f, where));
+        }
+        return found ? clone(found) : null;
+      },
+
+      async findFirst({ where }) {
+        const found = state.workspaceFiles.find((f) => matchesWhere(f, where));
+        return found ? clone(found) : null;
+      },
+
+      async findMany({ where } = {}) {
+        return state.workspaceFiles
+          .filter((f) => matchesWhere(f, where))
+          .map((f) => clone(f));
+      },
+
       async create({ data }) {
+        const existing = state.workspaceFiles.find(
+          (f) => f.projectId === data.projectId && f.path === data.path
+        );
+        if (existing) {
+          const err = new Error('Unique constraint failed');
+          err.code = 'P2002';
+          throw err;
+        }
         const file = {
           id: data.id || crypto.randomUUID(),
           projectId: data.projectId,
           name: data.name,
           path: data.path,
           content: data.content ?? '',
-          crdtState: data.crdtState ?? null,
+          crdtState: data.crdtState ? Buffer.from(data.crdtState) : null,
           updatedAt: new Date(),
         };
         state.workspaceFiles.push(file);
         return clone(file);
+      },
+
+      async update({ where, data }) {
+        let file = null;
+        if (where?.projectId_path) {
+          file = state.workspaceFiles.find(
+            (f) =>
+              f.projectId === where.projectId_path.projectId &&
+              f.path === where.projectId_path.path
+          );
+        } else {
+          file = state.workspaceFiles.find((f) => matchesWhere(f, where));
+        }
+        if (!file) {
+          throw new Error('WorkspaceFile not found');
+        }
+        if (data.name !== undefined) file.name = data.name;
+        if (data.path !== undefined) file.path = data.path;
+        if (data.content !== undefined) file.content = data.content;
+        if (data.crdtState !== undefined) {
+          file.crdtState = data.crdtState ? Buffer.from(data.crdtState) : null;
+        }
+        file.updatedAt = new Date();
+        return clone(file);
+      },
+
+      async upsert({ where, update, create }) {
+        const existing = await this.findUnique({ where });
+        if (existing) {
+          return this.update({ where, data: update });
+        }
+        return this.create({ data: create });
+      },
+
+      async delete({ where }) {
+        let idx = -1;
+        if (where?.projectId_path) {
+          idx = state.workspaceFiles.findIndex(
+            (f) =>
+              f.projectId === where.projectId_path.projectId &&
+              f.path === where.projectId_path.path
+          );
+        } else {
+          idx = state.workspaceFiles.findIndex((f) => matchesWhere(f, where));
+        }
+        if (idx === -1) {
+          throw new Error('WorkspaceFile not found');
+        }
+        const [removed] = state.workspaceFiles.splice(idx, 1);
+        return clone(removed);
       },
     },
 
