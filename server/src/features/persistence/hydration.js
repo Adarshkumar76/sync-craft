@@ -32,7 +32,30 @@ export async function hydrateRoom(room, prisma) {
       return room;
     }
 
-    const { projectId, filePath } = parsed;
+    const { projectId, kind, filePath } = parsed;
+
+    if (kind === 'tree') {
+      const files = await prisma.workspaceFile.findMany({
+        where: { projectId },
+      });
+      room.doc.transact(() => {
+        const yFiles = room.doc.getMap('files');
+        for (const f of files) {
+          if (!yFiles.has(f.path)) {
+            yFiles.set(f.path, {
+              id: f.id,
+              name: f.name,
+              path: f.path,
+              updatedAt: f.updatedAt instanceof Date ? f.updatedAt.toISOString() : String(f.updatedAt || ''),
+            });
+          }
+        }
+      }, HYDRATION_ORIGIN);
+
+      room.isHydrated = true;
+      return room;
+    }
+
     const file = await prisma.workspaceFile.findUnique({
       where: {
         projectId_path: {

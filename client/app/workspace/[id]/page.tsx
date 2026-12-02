@@ -5,14 +5,25 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { EditorContainer } from '@/features/editor/EditorContainer';
 import { FileTree } from '@/features/editor/FileTree';
+import { TabBar } from '@/features/editor/TabBar';
+import { LivePreviewPanel } from '@/features/editor/LivePreviewPanel';
+import { useWorkspaceTree } from '@/features/editor/useWorkspaceTree';
+import { buildWorkspaceBundle } from '@/features/editor/workspaceBundler';
+import { downloadWorkspaceZip } from '@/features/editor/zipExporter';
 import { ApiError, useAuth } from '@/features/auth';
 import {
   getProject,
   ProjectDetail,
+  ProjectFileRecord,
+  ProjectPreviewInfo,
   requestWsTicket,
+  startProjectPreview,
+  stopProjectPreview,
 } from '@/features/projects';
 import { InviteModal } from '@/features/dashboard';
-import { ArrowLeft, Layers, Play, Share2, ShieldAlert } from 'lucide-react';
+import { ArrowLeft, Download, Globe, Layers, Play, Share2, ShieldAlert } from 'lucide-react';
+
+const EMPTY_FILES: ProjectFileRecord[] = [];
 
 interface WorkspacePageProps {
   params: {
@@ -28,10 +39,25 @@ export default function WorkspacePage({ params }: WorkspacePageProps) {
   const [project, setProject] = useState<ProjectDetail | null>(null);
   const [wsTicket, setWsTicket] = useState<string | null>(null);
   const [activeFilePath, setActiveFilePath] = useState<string>('');
+  const [openTabs, setOpenTabs] = useState<string[]>([]);
   const [accessError, setAccessError] = useState<{ status: number; message: string } | null>(null);
   const [loadingWorkspace, setLoadingWorkspace] = useState(true);
   const [inviteOpen, setInviteOpen] = useState(false);
   const [executionOutput, setExecutionOutput] = useState<string | null>(null);
+  const [previewInfo, setPreviewInfo] = useState<ProjectPreviewInfo | null>(null);
+  const [previewOpen, setPreviewOpen] = useState(false);
+  const [previewLoading, setPreviewLoading] = useState(false);
+
+  const {
+    files: syncedFiles,
+    createFile,
+    renameFile,
+    deleteFile,
+  } = useWorkspaceTree({
+    workspaceId,
+    initialFiles: project?.files ?? EMPTY_FILES,
+    wsTicket,
+  });
 
   useEffect(() => {
     if (authLoading) return;
@@ -51,10 +77,14 @@ export default function WorkspacePage({ params }: WorkspacePageProps) {
         setProject(loadedProject);
         setWsTicket(ticketRes.ticket);
         if (loadedProject.files.length > 0) {
+          const initialPath = loadedProject.files[0].path;
           setActiveFilePath((prev) =>
-            loadedProject.files.some((f) => f.path === prev)
-              ? prev
-              : loadedProject.files[0].path
+            loadedProject.files.some((f) => f.path === prev) ? prev : initialPath
+          );
+          setOpenTabs((prev) =>
+            prev.length > 0
+              ? prev.filter((p) => loadedProject.files.some((f) => f.path === p))
+              : [initialPath]
           );
         }
       })
@@ -115,14 +145,22 @@ export default function WorkspacePage({ params }: WorkspacePageProps) {
             </Link>
           </div>
         </div>
+
+        {previewOpen && previewInfo && (
+          <LivePreviewPanel
+            previewUrl={previewInfo.previewUrl}
+            onStop={() => void handleStopPreview()}
+            onClose={() => setPreviewOpen(false)}
+          />
+        )}
       </div>
     );
   }
 
   /* ── Resolved workspace state ─────────────────────────────────────────── */
   const files =
-    project.files.length > 0
-      ? project.files
+    syncedFiles.length > 0
+      ? syncedFiles
       : [
           {
             id: 'starter',
@@ -134,12 +172,91 @@ export default function WorkspacePage({ params }: WorkspacePageProps) {
         ];
 
   const currentFile = files.find((f) => f.path === activeFilePath) || files[0];
+  const resolvedTabs = openTabs.filter((p) => files.some((f) => f.path === p));
+  const displayedTabs =
+    resolvedTabs.length > 0 ? resolvedTabs : currentFile ? [currentFile.path] : [];
   const isViewer = project.currentUserRole === 'VIEWER';
 
+  const handleSelectFile = (path: string) => {
+    setActiveFilePath(path);
+    setOpenTabs((prev) => (prev.includes(path) ? prev : [...prev, path]));
+  };
+
+  const handleCloseTab = (path: string) => {
+    const remaining = displayedTabs.filter((p) => p !== path);
+    setOpenTabs(remaining);
+    if (activeFilePath === path && remaining.length > 0) {
+      setActiveFilePath(remaining[remaining.length - 1]);
+    }
+  };
+
+  const handleCreateFile = async (path: string) => {
+    const created = await createFile(path, '');
+    handleSelectFile(created.path);
+  };
+
+  const handleRenameFile = async (oldPath: string, newPath: string) => {
+    const updated = await renameFile(oldPath, newPath);
+    setOpenTabs((prev) => prev.map((p) => (p === oldPath ? updated.path : p)));
+    if (activeFilePath === oldPath) {
+      setActiveFilePath(updated.path);
+    }
+  };
+
+  const handleDeleteFile = async (path: string) => {
+    await deleteFile(path);
+    const remaining = displayedTabs.filter((p) => p !== path);
+    setOpenTabs(remaining);
+    if (activeFilePath === path) {
+      const fallback = remaining[0] || files.find((f) => f.path !== path)?.path || '';
+      setActiveFilePath(fallback);
+    }
+  };
+
   const handleRunCode = () => {
+    const bundle = buildWorkspaceBundle({
+      workspaceId,
+      files,
+      entrypoint: currentFile.path,
+    });
     setExecutionOutput(
-      `[Client Sandbox] Triggering execution for ${currentFile.path}...\n(Backend execution runner ready in Phase 6)`
+      `[Workspace Bundle Ready] Entrypoint: ${bundle.entrypoint} (${bundle.language}) | Files bundled: ${bundle.files
+        .map((f) => f.name)
+        .join(', ')}\n(Piston streaming terminal execution ready in Phase 6)`
     );
+  };
+
+  const handleExportZip = async () => {
+    await downloadWorkspaceZip({
+      projectName: project.name,
+      workspaceId,
+      files,
+    });
+  };
+
+  const handleTogglePreview = async () => {
+    if (previewOpen) {
+      setPreviewOpen(false);
+      return;
+    }
+    setPreviewLoading(true);
+    try {
+      const info = await startProjectPreview(workspaceId);
+      setPreviewInfo(info);
+      setPreviewOpen(true);
+    } catch (err) {
+      setExecutionOutput(
+        `[Preview Error] ${err instanceof Error ? err.message : 'Unable to start preview'}`
+      );
+    } finally {
+      setPreviewLoading(false);
+    }
+  };
+
+  const handleStopPreview = async () => {
+    await stopProjectPreview(workspaceId).catch(() => {});
+    setPreviewInfo(null);
+    setPreviewOpen(false);
   };
 
   return (
@@ -166,6 +283,29 @@ export default function WorkspacePage({ params }: WorkspacePageProps) {
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={() => void handleExportZip()}
+            className="flex items-center gap-1.5 px-2.5 py-1 bg-[#121212] hover:bg-[#1E1E1E] text-[#EDEDED] rounded-sm text-xs font-mono border border-[#262626] transition-colors"
+          >
+            <Download className="w-3 h-3" />
+            <span>Export ZIP</span>
+          </button>
+
+          <button
+            type="button"
+            disabled={previewLoading}
+            onClick={() => void handleTogglePreview()}
+            className={`flex items-center gap-1.5 px-2.5 py-1 rounded-sm text-xs font-mono border transition-colors ${
+              previewOpen
+                ? 'bg-[#FFFFFF] text-[#000000] border-[#FFFFFF]'
+                : 'bg-[#121212] hover:bg-[#1E1E1E] text-[#EDEDED] border-[#262626]'
+            }`}
+          >
+            <Globe className="w-3 h-3" />
+            <span>{previewLoading ? 'Starting...' : 'Preview'}</span>
+          </button>
+
           {project.currentUserRole === 'OWNER' && (
             <button
               type="button"
@@ -197,35 +337,23 @@ export default function WorkspacePage({ params }: WorkspacePageProps) {
             projectName={project.name}
             files={files}
             activeFilePath={currentFile.path}
-            onSelectFile={(path) => setActiveFilePath(path)}
+            onSelectFile={handleSelectFile}
+            onCreateFile={handleCreateFile}
+            onRenameFile={handleRenameFile}
+            onDeleteFile={handleDeleteFile}
+            readOnly={isViewer}
           />
         </aside>
 
         {/* ── Editor column: tab bar + monaco + output panel ──────────── */}
         <div className="flex flex-col flex-1 min-w-0 min-h-0 overflow-hidden">
 
-          {/* File Tab Bar */}
-          <div className="flex items-center h-8 bg-[#0D0D0D] border-b border-[#1E1E1E] text-xs font-mono overflow-x-auto shrink-0 select-none">
-            {files.map((file) => {
-              const isActive = file.path === currentFile.path;
-              const fileName = file.name || file.path.split('/').pop() || file.path;
-              return (
-                <button
-                  key={file.path}
-                  type="button"
-                  onClick={() => setActiveFilePath(file.path)}
-                  title={file.path}
-                  className={`flex items-center gap-1.5 h-full px-3 border-r border-[#1A1A1A] transition-colors whitespace-nowrap ${
-                    isActive
-                      ? 'bg-[#000000] text-[#FFFFFF] border-t-2 border-t-[#FFFFFF]'
-                      : 'text-[#555555] hover:text-[#CCCCCC] hover:bg-[#111111]'
-                  }`}
-                >
-                  <span className="truncate max-w-[120px]">{fileName}</span>
-                </button>
-              );
-            })}
-          </div>
+          <TabBar
+            openTabs={displayedTabs}
+            activeFilePath={currentFile.path}
+            onSelectTab={handleSelectFile}
+            onCloseTab={handleCloseTab}
+          />
 
           {/* Monaco Editor */}
           <main className="flex-1 min-h-0 relative overflow-hidden">
@@ -259,6 +387,14 @@ export default function WorkspacePage({ params }: WorkspacePageProps) {
             </div>
           )}
         </div>
+
+        {previewOpen && previewInfo && (
+          <LivePreviewPanel
+            previewUrl={previewInfo.previewUrl}
+            onStop={() => void handleStopPreview()}
+            onClose={() => setPreviewOpen(false)}
+          />
+        )}
       </div>
 
       {inviteOpen && (

@@ -11,6 +11,11 @@ import {
   FileText,
   FileJson,
   FileType,
+  FilePlus2,
+  Pencil,
+  Trash2,
+  Check,
+  X,
 } from 'lucide-react';
 import type { ProjectFileRecord } from '@/features/projects';
 
@@ -94,12 +99,18 @@ function FolderNode({
   depth,
   activeFilePath,
   onSelectFile,
+  onRenameFile,
+  onDeleteFile,
+  readOnly,
   defaultOpen,
 }: {
   node: TreeFolder;
   depth: number;
   activeFilePath: string;
   onSelectFile: (path: string) => void;
+  onRenameFile?: (oldPath: string, newPath: string) => Promise<void> | void;
+  onDeleteFile?: (path: string) => Promise<void> | void;
+  readOnly?: boolean;
   defaultOpen?: boolean;
 }) {
   const [open, setOpen] = useState(defaultOpen ?? true);
@@ -139,6 +150,9 @@ function FolderNode({
                 depth={depth + 1}
                 activeFilePath={activeFilePath}
                 onSelectFile={onSelectFile}
+                onRenameFile={onRenameFile}
+                onDeleteFile={onDeleteFile}
+                readOnly={readOnly}
                 defaultOpen
               />
             ) : (
@@ -148,6 +162,9 @@ function FolderNode({
                 depth={depth + 1}
                 isActive={child.path === activeFilePath}
                 onSelectFile={onSelectFile}
+                onRenameFile={onRenameFile}
+                onDeleteFile={onDeleteFile}
+                readOnly={readOnly}
               />
             )
           )}
@@ -163,32 +180,137 @@ function FileNode({
   depth,
   isActive,
   onSelectFile,
+  onRenameFile,
+  onDeleteFile,
+  readOnly,
 }: {
   node: TreeFile;
   depth: number;
   isActive: boolean;
   onSelectFile: (path: string) => void;
+  onRenameFile?: (oldPath: string, newPath: string) => Promise<void> | void;
+  onDeleteFile?: (path: string) => Promise<void> | void;
+  readOnly?: boolean;
 }) {
+  const [editing, setEditing] = useState(false);
+  const [draftPath, setDraftPath] = useState(node.path);
+
+  const commitRename = async () => {
+    const trimmed = draftPath.trim();
+    setEditing(false);
+    if (!trimmed || trimmed === node.path || !onRenameFile) {
+      setDraftPath(node.path);
+      return;
+    }
+    try {
+      await onRenameFile(node.path, trimmed);
+    } catch {
+      setDraftPath(node.path);
+    }
+  };
+
+  if (editing) {
+    return (
+      <div
+        className="flex items-center gap-1 py-[2px] pr-2 bg-[#141414]"
+        style={{ paddingLeft: `${8 + depth * 12}px` }}
+      >
+        <input
+          type="text"
+          value={draftPath}
+          onChange={(e) => setDraftPath(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') void commitRename();
+            if (e.key === 'Escape') {
+              setDraftPath(node.path);
+              setEditing(false);
+            }
+          }}
+          autoFocus
+          className="flex-1 min-w-0 bg-[#000000] border border-[#333333] text-[#FFFFFF] text-[11px] font-mono px-1.5 py-0.5 rounded-sm focus:outline-none"
+        />
+        <button
+          type="button"
+          onClick={() => void commitRename()}
+          title="Confirm rename"
+          className="text-[#A3A3A3] hover:text-[#FFFFFF] p-0.5"
+        >
+          <Check className="w-3 h-3" />
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            setDraftPath(node.path);
+            setEditing(false);
+          }}
+          title="Cancel"
+          className="text-[#737373] hover:text-[#FFFFFF] p-0.5"
+        >
+          <X className="w-3 h-3" />
+        </button>
+      </div>
+    );
+  }
+
   return (
-    <button
-      type="button"
-      title={node.path}
-      onClick={() => onSelectFile(node.path)}
-      className={`flex items-center w-full gap-1.5 py-[3px] pr-2 text-left transition-colors ${
+    <div
+      className={`group flex items-center w-full gap-1.5 py-[3px] pr-2 transition-colors ${
         isActive
           ? 'bg-[#1E1E1E] text-[#FFFFFF]'
           : 'text-[#999999] hover:bg-[#111111] hover:text-[#CCCCCC]'
       }`}
       style={{ paddingLeft: `${8 + depth * 12}px` }}
     >
-      <span className="shrink-0">{getFileIcon(node.name)}</span>
-      <span
-        className={`text-[11px] font-mono truncate ${isActive ? 'text-[#FFFFFF] font-medium' : ''}`}
+      <button
+        type="button"
+        title={node.path}
+        onClick={() => onSelectFile(node.path)}
+        className="flex items-center flex-1 min-w-0 gap-1.5 text-left"
       >
-        {node.name}
-      </span>
-      {isActive && <span className="ml-auto w-0.5 h-3 bg-[#FFFFFF] rounded-full shrink-0" />}
-    </button>
+        <span className="shrink-0">{getFileIcon(node.name)}</span>
+        <span
+          className={`text-[11px] font-mono truncate ${isActive ? 'text-[#FFFFFF] font-medium' : ''}`}
+        >
+          {node.name}
+        </span>
+      </button>
+
+      {!readOnly && (onRenameFile || onDeleteFile) && (
+        <div className="hidden group-hover:flex items-center gap-0.5 shrink-0">
+          {onRenameFile && (
+            <button
+              type="button"
+              title={`Rename ${node.name}`}
+              onClick={(e) => {
+                e.stopPropagation();
+                setDraftPath(node.path);
+                setEditing(true);
+              }}
+              className="p-0.5 text-[#737373] hover:text-[#FFFFFF]"
+            >
+              <Pencil className="w-3 h-3" />
+            </button>
+          )}
+          {onDeleteFile && (
+            <button
+              type="button"
+              title={`Delete ${node.name}`}
+              onClick={(e) => {
+                e.stopPropagation();
+                void onDeleteFile(node.path);
+              }}
+              className="p-0.5 text-[#737373] hover:text-[#EF4444]"
+            >
+              <Trash2 className="w-3 h-3" />
+            </button>
+          )}
+        </div>
+      )}
+
+      {isActive && (
+        <span className="w-0.5 h-3 bg-[#FFFFFF] rounded-full shrink-0 group-hover:hidden" />
+      )}
+    </div>
   );
 }
 
@@ -198,19 +320,111 @@ export interface FileTreeProps {
   files: ProjectFileRecord[];
   activeFilePath: string;
   onSelectFile: (path: string) => void;
+  onCreateFile?: (path: string) => Promise<void> | void;
+  onRenameFile?: (oldPath: string, newPath: string) => Promise<void> | void;
+  onDeleteFile?: (path: string) => Promise<void> | void;
+  readOnly?: boolean;
 }
 
-export function FileTree({ projectName, files, activeFilePath, onSelectFile }: FileTreeProps) {
+export function FileTree({
+  projectName,
+  files,
+  activeFilePath,
+  onSelectFile,
+  onCreateFile,
+  onRenameFile,
+  onDeleteFile,
+  readOnly = false,
+}: FileTreeProps) {
   const tree = useMemo(() => buildTree(files), [files]);
+  const [creating, setCreating] = useState(false);
+  const [newFilePath, setNewFilePath] = useState('');
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  const handleCreate = async () => {
+    const trimmed = newFilePath.trim();
+    if (!trimmed) {
+      setCreating(false);
+      return;
+    }
+    if (!onCreateFile) return;
+
+    setErrorMsg(null);
+    try {
+      await onCreateFile(trimmed);
+      setNewFilePath('');
+      setCreating(false);
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'Failed to create file');
+    }
+  };
 
   return (
     <div className="flex flex-col h-full bg-[#080808] border-r border-[#1E1E1E] select-none overflow-hidden">
       {/* Explorer header */}
-      <div className="flex items-center px-3 h-8 border-b border-[#1E1E1E] shrink-0">
+      <div className="flex items-center justify-between px-3 h-8 border-b border-[#1E1E1E] shrink-0">
         <span className="text-[10px] font-mono font-semibold text-[#555555] uppercase tracking-widest">
           Explorer
         </span>
+        {!readOnly && onCreateFile && (
+          <button
+            type="button"
+            title="New File"
+            onClick={() => {
+              setCreating((v) => !v);
+              setErrorMsg(null);
+            }}
+            className="text-[#737373] hover:text-[#FFFFFF] p-0.5 rounded-sm transition-colors"
+          >
+            <FilePlus2 className="w-3.5 h-3.5" />
+          </button>
+        )}
       </div>
+
+      {/* Inline New File Input */}
+      {creating && (
+        <div className="px-2 py-1.5 border-b border-[#1E1E1E] bg-[#0D0D0D] space-y-1 shrink-0">
+          <div className="flex items-center gap-1">
+            <input
+              type="text"
+              value={newFilePath}
+              onChange={(e) => setNewFilePath(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') void handleCreate();
+                if (e.key === 'Escape') {
+                  setCreating(false);
+                  setNewFilePath('');
+                  setErrorMsg(null);
+                }
+              }}
+              placeholder="src/helper.py"
+              autoFocus
+              className="flex-1 min-w-0 bg-[#000000] border border-[#333333] text-[#FFFFFF] text-[11px] font-mono px-1.5 py-1 rounded-sm focus:outline-none"
+            />
+            <button
+              type="button"
+              onClick={() => void handleCreate()}
+              title="Create"
+              className="p-1 text-[#A3A3A3] hover:text-[#FFFFFF]"
+            >
+              <Check className="w-3 h-3" />
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setCreating(false);
+                setNewFilePath('');
+                setErrorMsg(null);
+              }}
+              title="Cancel"
+              className="p-1 text-[#737373] hover:text-[#FFFFFF]"
+            >
+              <X className="w-3 h-3" />
+            </button>
+          </div>
+          {errorMsg && <p className="text-[10px] font-mono text-[#EF4444] truncate">{errorMsg}</p>}
+        </div>
+      )}
 
       {/* Project root label */}
       <div className="flex items-center gap-1.5 px-2 py-1.5 border-b border-[#141414] shrink-0">
@@ -235,6 +449,9 @@ export function FileTree({ projectName, files, activeFilePath, onSelectFile }: F
                 depth={0}
                 activeFilePath={activeFilePath}
                 onSelectFile={onSelectFile}
+                onRenameFile={onRenameFile}
+                onDeleteFile={onDeleteFile}
+                readOnly={readOnly}
                 defaultOpen
               />
             ) : (
@@ -244,6 +461,9 @@ export function FileTree({ projectName, files, activeFilePath, onSelectFile }: F
                 depth={0}
                 isActive={node.path === activeFilePath}
                 onSelectFile={onSelectFile}
+                onRenameFile={onRenameFile}
+                onDeleteFile={onDeleteFile}
+                readOnly={readOnly}
               />
             )
           )

@@ -5,7 +5,7 @@ import { getPrismaClient } from './features/persistence/index.js';
 dotenv.config();
 
 const PORT = process.env.PORT || 5000;
-const { app, server, wss, roomManager, snapshotWorker } = createServerApp();
+const { app, server, wss, roomManager, snapshotWorker, previewManager } = createServerApp();
 
 snapshotWorker.start();
 
@@ -32,6 +32,7 @@ async function shutdown(signal) {
   }
 
   try {
+    await previewManager.stopAll();
     wss.close();
     await new Promise((resolve) => server.close(resolve));
     const prisma = getPrismaClient();
@@ -46,4 +47,4 @@ async function shutdown(signal) {
 process.on('SIGINT', () => shutdown('SIGINT'));
 process.on('SIGTERM', () => shutdown('SIGTERM'));
 
-export { app, server, wss, roomManager, snapshotWorker };
+export { app, server, wss, roomManager, snapshotWorker, previewManager };

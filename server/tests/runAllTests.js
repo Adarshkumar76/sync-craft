@@ -8,6 +8,8 @@ import { runAccessControlTests } from './projects/accessControl.test.js';
 import { runInvitesTests } from './projects/invites.test.js';
 import { runHydrationTests } from './persistence/hydration.test.js';
 import { runSnapshotWorkerTests } from './persistence/snapshotWorker.test.js';
+import { runFileCrudTests } from './projects/fileCrud.test.js';
+import { runPreviewManagerTests } from './preview/previewManager.test.js';
 
 console.log(`=======================================================`);
 console.log(`Sync-Craft Modular Test Suite Runner`);
@@ -25,6 +27,8 @@ const suites = [
   { name: 'WebSocket Room Auth Suite', fn: runRoomAuthTests },
   { name: 'Persistence Hydration Suite', fn: runHydrationTests },
   { name: 'Persistence SnapshotWorker Suite', fn: runSnapshotWorkerTests },
+  { name: 'Workspace File CRUD & Y.Map Suite', fn: runFileCrudTests },
+  { name: 'Isolated PreviewManager Suite', fn: runPreviewManagerTests },
 ];
 
 let totalPassed = 0;

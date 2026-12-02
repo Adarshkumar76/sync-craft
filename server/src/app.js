@@ -21,6 +21,7 @@ import {
   hydrateRoom,
   SnapshotWorker,
 } from './features/persistence/index.js';
+import { PreviewManager, createPreviewRouter } from './features/preview/index.js';
 
 function rejectUpgrade(socket, statusCode, reason) {
   const statusText =
@@ -43,11 +44,13 @@ export function createServerApp({
   prisma = getPrismaClient(),
   roomManager = defaultRoomManager,
   snapshotWorker = null,
+  previewManager = null,
   corsOrigin = process.env.CORS_ORIGIN || 'http://localhost:3000',
 } = {}) {
   const app = express();
   const requireAuth = createRequireAuth(prisma);
   const worker = snapshotWorker || new SnapshotWorker({ prisma, roomManager });
+  const preview = previewManager || new PreviewManager({ prisma, roomManager });
 
   roomManager.setOnRoomEmpty((room) => worker.flushRoom(room.name));
 
@@ -102,7 +105,8 @@ export function createServerApp({
 
   // Feature-scoped REST APIs
   app.use('/api/auth', createAuthRouter(prisma));
-  app.use('/api/projects', createProjectRouter(prisma));
+  app.use('/api/projects', createProjectRouter(prisma, { roomManager }));
+  app.use('/api/projects/:id/preview', createPreviewRouter(prisma, preview));
   app.use('/api/invites', createInviteRouter(prisma));
 
   // Protected diagnostic room endpoints filtered strictly to caller's projects
@@ -201,5 +205,5 @@ export function createServerApp({
     setupConnection(ws, request, room, authContext, roomManager);
   });
 
-  return { app, server, wss, roomManager, snapshotWorker: worker };
+  return { app, server, wss, roomManager, snapshotWorker: worker, previewManager: preview };
 }

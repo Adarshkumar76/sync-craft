@@ -37,20 +37,20 @@ This roadmap is sequential. An AI coding agent must complete and verify each pha
 
 ## Phase 4: PostgreSQL Two-Tier Persistence and Prisma
 
-- [ ] Task 4.1: Implement `User`, `Project`, `ProjectMember`, and `WorkspaceFile` in Prisma and run migrations.
-- [ ] Task 4.2: Hydrate rooms from `workspace_files.crdt_state` when a room is first opened.
-- [ ] Task 4.3: Build a debounced snapshot worker that queues dirty files and flushes every 15 to 30 seconds plus on room shutdown.
-- [ ] Verification: restart the backend and confirm document state remains available.
+- [x] Task 4.1: Implement `User`, `Project`, `ProjectMember`, and `WorkspaceFile` in Prisma and run migrations.
+- [x] Task 4.2: Hydrate rooms from `workspace_files.crdt_state` when a room is first opened.
+- [x] Task 4.3: Build a debounced snapshot worker that queues dirty files and flushes every 15 to 30 seconds plus on room shutdown.
+- [x] Verification: restart the backend and confirm document state remains available.
 
 ## Phase 5: Virtual File System and Workspace Features
 
-- [ ] Task 5.1: Implement synchronized hierarchical file tree state using a shared Yjs map.
-- [ ] Task 5.2: Build the multi-file tab bar and preserve per-file CRDT state.
-- [ ] Task 5.3: Implement file create/rename/delete routes and keep PostgreSQL and Yjs file-tree state aligned.
-- [ ] Task 5.4: Build the workspace entry/dashboard UI so a user can create a project from a template and open its IDE route.
-- [ ] Task 5.5: Implement `Multi-File Piston Payload Bundler` to collect all current workspace files into `{ name, content }` entries and identify the selected entrypoint.
-- [ ] Task 5.6: Implement `ZIP Project Downloader` with `JSZip` to package the full synchronized file tree and downloadable project contents.
-- [ ] Task 5.7: Implement the full-stack project `Live Web Preview` panel using an isolated iframe URL and a server-managed preview process.
+- [x] Task 5.1: Implement synchronized hierarchical file tree state using a shared Yjs map.
+- [x] Task 5.2: Build the multi-file tab bar and preserve per-file CRDT state.
+- [x] Task 5.3: Implement file create/rename/delete routes and keep PostgreSQL and Yjs file-tree state aligned.
+- [x] Task 5.4: Build the workspace entry/dashboard UI so a user can create a project from a template and open its IDE route.
+- [x] Task 5.5: Implement `Multi-File Piston Payload Bundler` to collect all current workspace files into `{ name, content }` entries and identify the selected entrypoint.
+- [x] Task 5.6: Implement `ZIP Project Downloader` with `JSZip` to package the full synchronized file tree and downloadable project contents.
+- [x] Task 5.7: Implement the full-stack project `Live Web Preview` panel using an isolated iframe URL and a server-managed preview process.
 
 ## Phase 6: Code Execution Sandbox and Streaming Terminal
 

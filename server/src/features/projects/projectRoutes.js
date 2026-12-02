@@ -3,13 +3,14 @@ import express from 'express';
 import { createRequireAuth, signWsTicket } from '../auth/index.js';
 import { createRequireProjectRole } from './membershipMiddleware.js';
 import { getTemplateFiles, VALID_TEMPLATE_TYPES } from './templates.js';
+import { createFileRouter } from './fileRoutes.js';
 
 const INVITE_ROLES = new Set(['EDITOR', 'VIEWER']);
 
 /**
  * Express router for user-scoped project CRUD, WS ticket issuance, and owner-scoped invites.
  */
-export function createProjectRouter(prisma) {
+export function createProjectRouter(prisma, { roomManager } = {}) {
   const router = express.Router();
   const requireAuth = createRequireAuth(prisma);
   const requireMember = createRequireProjectRole(prisma, ['OWNER', 'EDITOR', 'VIEWER']);
@@ -302,6 +303,8 @@ export function createProjectRouter(prisma) {
       return res.status(500).json({ error: 'Failed to create invite link' });
     }
   });
+
+  router.use('/:id/files', createFileRouter(prisma, { roomManager }));
 
   return router;
 }

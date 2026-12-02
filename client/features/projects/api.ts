@@ -140,3 +140,68 @@ export async function claimInvite(token: string): Promise<{
     method: 'POST',
   });
 }
+
+export async function createProjectFile(
+  projectId: string,
+  payload: { path: string; content?: string }
+): Promise<ProjectFileRecord> {
+  const res = await apiRequest<{ file: ProjectFileRecord }>(
+    `/api/projects/${encodeURIComponent(projectId)}/files`,
+    {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }
+  );
+  return res.file;
+}
+
+export async function renameProjectFile(
+  projectId: string,
+  payload: { oldPath: string; newPath: string }
+): Promise<ProjectFileRecord> {
+  const res = await apiRequest<{ file: ProjectFileRecord }>(
+    `/api/projects/${encodeURIComponent(projectId)}/files`,
+    {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    }
+  );
+  return res.file;
+}
+
+export async function deleteProjectFile(projectId: string, path: string): Promise<void> {
+  await apiRequest<{ ok: boolean }>(
+    `/api/projects/${encodeURIComponent(projectId)}/files`,
+    {
+      method: 'DELETE',
+      body: JSON.stringify({ path }),
+    }
+  );
+}
+
+export interface ProjectPreviewInfo {
+  projectId: string;
+  port: number;
+  previewUrl: string;
+  status: 'running';
+  startedAt: string;
+}
+
+export async function startProjectPreview(projectId: string): Promise<ProjectPreviewInfo> {
+  const res = await apiRequest<{ preview: ProjectPreviewInfo }>(
+    `/api/projects/${encodeURIComponent(projectId)}/preview/start`,
+    {
+      method: 'POST',
+    }
+  );
+  return res.preview;
+}
+
+export async function stopProjectPreview(projectId: string): Promise<void> {
+  await apiRequest<{ ok: boolean }>(
+    `/api/projects/${encodeURIComponent(projectId)}/preview/stop`,
+    {
+      method: 'POST',
+    }
+  );
+}

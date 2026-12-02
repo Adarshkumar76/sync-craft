@@ -6,7 +6,12 @@ export {
 } from './roomManager.js';
 
 export { setupConnection } from './websocketConnection.js';
-export { parseWorkspaceRoomName, authorizeRoomUpgrade } from './roomAuth.js';
+export {
+  parseWorkspaceRoomName,
+  authorizeRoomUpgrade,
+  getWorkspaceTreeRoomName,
+  getWorkspaceFileRoomName,
+} from './roomAuth.js';
 
 export {
   MESSAGE_SYNC,

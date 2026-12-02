@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useRef, useState, useCallback } from 'react';
+import React, { useEffect, useState, useCallback } from 'react';
 import Editor from '@monaco-editor/react';
 import {
   configureLocalMonaco,
@@ -41,6 +41,19 @@ export function MonacoWorkspace({
   const [editor, setEditor] = useState<any>(null);
   const [monaco, setMonaco] = useState<any>(null);
   const [cursorPos, setCursorPos] = useState({ line: 1, col: 1 });
+
+  // Switch Monaco model (and language) BEFORE useYjsMonaco binds to editor.getModel()
+  useEffect(() => {
+    if (!monaco || !editor || !activeFilePath) {
+      return;
+    }
+
+    modelManager.switchActiveModel(monaco, editor, activeFilePath, initialContent);
+
+    return () => {
+      modelManager.saveViewState(activeFilePath, editor);
+    };
+  }, [monaco, editor, activeFilePath, initialContent]);
 
   // Hook into Yjs CRDT + IndexedDB + WebSocket Gateway
   const {

@@ -2,22 +2,42 @@ import { authenticateRequest, verifyWsTicket } from '../auth/index.js';
 import { findProjectMembership, isValidUuid } from '../projects/index.js';
 
 /**
- * Parse and validate a collaborative room identifier: `workspace:<uuid>:file:<path>`.
+ * Build canonical workspace room identifiers.
+ */
+export function getWorkspaceTreeRoomName(projectId) {
+  return `workspace:${projectId}:tree`;
+}
+
+export function getWorkspaceFileRoomName(projectId, filePath) {
+  return `workspace:${projectId}:file:${filePath}`;
+}
+
+/**
+ * Parse and validate a collaborative room identifier:
+ * - `workspace:<uuid>:tree` (shared Y.Map file tree)
+ * - `workspace:<uuid>:file:<path>` (per-file Y.Text document)
  * Rejects malformed identifiers and path traversal sequences.
  */
 export function parseWorkspaceRoomName(roomName) {
   if (typeof roomName !== 'string') return null;
 
-  const match = /^workspace:([^:]+):file:(.+)$/.exec(roomName);
-  if (!match) return null;
+  const treeMatch = /^workspace:([^:]+):tree$/.exec(roomName);
+  if (treeMatch) {
+    const [, projectId] = treeMatch;
+    if (!isValidUuid(projectId)) return null;
+    return { projectId, kind: 'tree', filePath: null };
+  }
 
-  const [, projectId, filePath] = match;
+  const fileMatch = /^workspace:([^:]+):file:(.+)$/.exec(roomName);
+  if (!fileMatch) return null;
+
+  const [, projectId, filePath] = fileMatch;
   if (!isValidUuid(projectId)) return null;
   if (!filePath || filePath.includes('..') || filePath.includes('\\') || filePath.includes('\0')) {
     return null;
   }
 
-  return { projectId, filePath };
+  return { projectId, kind: 'file', filePath };
 }
 
 /**

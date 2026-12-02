@@ -189,6 +189,18 @@ class DocumentRegistry {
   }
 
   /**
+   * Read live Y.Text contents for a document currently loaded in memory, or null if unopened.
+   */
+  getLiveContent(workspaceId: string, filePath: string): string | null {
+    const key = this.getDocKey(workspaceId, filePath);
+    const entry = this.documents.get(key);
+    if (!entry || entry.doc.isDestroyed) {
+      return null;
+    }
+    return entry.yText.toString();
+  }
+
+  /**
    * Dispose a single file's document and all associated providers.
    */
   disposeDocument(workspaceId: string, filePath: string): void {

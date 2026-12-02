@@ -37,7 +37,8 @@ export class SnapshotWorker {
     if (!room || room._snapshotAttached) {
       return;
     }
-    if (!parseWorkspaceRoomName(room.name)) {
+    const parsed = parseWorkspaceRoomName(room.name);
+    if (!parsed || parsed.kind !== 'file') {
       return;
     }
 
@@ -50,10 +51,11 @@ export class SnapshotWorker {
   }
 
   /**
-   * Mark a workspace room as having unpersisted CRDT mutations.
+   * Mark a workspace file room as having unpersisted CRDT mutations.
    */
   markDirty(roomName) {
-    if (parseWorkspaceRoomName(roomName)) {
+    const parsed = parseWorkspaceRoomName(roomName);
+    if (parsed && parsed.kind === 'file') {
       this.dirtyRooms.add(roomName);
     }
   }
